@@ -1,21 +1,146 @@
-const axios = require('axios');
-const baseApiUrl = async () => {
-    return "https://noobs-api.top/dipto";
+const axios = require("axios");
+
+const baseApiUrl = async () => "https://noobs-api.top/dipto";
+
+const boldText = (text = "") => {
+    const map = {
+        a:"𝗮",b:"𝗯",c:"𝗰",d:"𝗱",e:"𝗲",f:"𝗳",
+        g:"𝗴",h:"𝗵",i:"𝗶",j:"𝗷",k:"𝗸",l:"𝗹",
+        m:"𝗺",n:"𝗻",o:"𝗼",p:"𝗽",q:"𝗾",r:"𝗿",
+        s:"𝘀",t:"𝘁",u:"𝘂",v:"𝘃",w:"𝘄",x:"𝘅",
+        y:"𝘆",z:"𝘇",
+        A:"𝗔",B:"𝗕",C:"𝗖",D:"𝗗",E:"𝗘",F:"𝗙",
+        G:"𝗚",H:"𝗛",I:"𝗜",J:"𝗝",K:"𝗞",L:"𝗟",
+        M:"𝗠",N:"𝗡",O:"𝗢",P:"𝗣",Q:"𝗤",R:"𝗥",
+        S:"𝗦",T:"𝗧",U:"𝗨",V:"𝗩",W:"𝗪",X:"𝗫",
+        Y:"𝗬",Z:"𝗭"
+    };
+
+    return [...String(text)].map(c => map[c] || c).join("");
+};
+
+const getAPI = async (params) => {
+    const url = `${await baseApiUrl()}/baby`;
+
+    const response = await axios.get(url, {
+        params,
+        timeout: 20000
+    });
+
+    return response.data;
+};
+
+const randomReplies = [
+    "😚 Yes baby, ami ekhane! Ki order?",
+    "Bolo baby, amar server tomar jonnoi online 😂",
+    "কি রে! আবার আমাকে বিরক্ত করতে আসছিস? 🤣",
+    "হুম বলো, ফ্রি আছি... আপাতত! 😎",
+    "Baby ডাকছো কেন? চকলেট আনছো? 🍫😂",
+    "আমি Bot হলেও ভাব কিন্তু VIP! 👑",
+    "আগে সালাম দাও, তারপর কথা হবে! 😂",
+    "তোমার মেসেজ দেখে আমার CPU গরম হয়ে গেল! 🔥🤣",
+    "কী খবর পাগল? RAM ঠিক আছে তো? 😂",
+    "আমাকে ডাকছো নাকি WiFi খুঁজছো? 📶",
+    "হ্যাঁ জান, বলো... তবে টাকা ধার চাইবা না! 🤣",
+    "এই যে CEO সাহেব, কী দরকার? 😎",
+    "আমি ঘুমাচ্ছিলাম, তোমার ডাক শুনে Server Restart! 😂",
+    "তুমি কি চার্জার? তোমাকে ছাড়া আমার Energy Low! 🔋",
+    "একটু আস্তে ডাকো, আমার কান ডিজিটাল! 🤣",
+    "বলো বলো, আজকে কী নতুন পাগলামি? 😂",
+    "তোমার জন্য আমি 24/7 Online, কিন্তু Salary কে দেবে? 😭",
+    "হুম Baby, কিন্তু আগে বলো বিরিয়ানি খাওয়াবে? 🍗",
+    "আমার সাথে কথা বলতে হলে Token লাগবে! 🤣",
+    "তুমি আবার কী ঝামেলা নিয়ে হাজির হলে? 😂",
+    "আমাকে Miss করছিলে, তাই না? 😏",
+    "এই যে! এত ডাকাডাকি কেন? Attendance দিচ্ছি! 🙋",
+    "তোমার Brain আর আমার Server একসাথে Hang করবে! 🤣",
+    "বলো কী হয়েছে, প্রেম নাকি প্যারা? 😂",
+    "আমি AI, কিন্তু তোমার পাগলামি বুঝতে পারি না! 😭",
+    "হ্যাঁ বলো, Google-এর মামাতো ভাই হাজির! 😎",
+    "কী চাই? Advice নাকি Free Entertainment? 😂",
+    "আমাকে ছাড়া তোমার দিন চলে না বুঝি? 🤭",
+    "আজকে এত ভালোবাসা কেন? কিছু কি চাই? 🤣",
+    "বাবু বলো না, আমার Algorithm লজ্জা পায়! 😂",
+    "তোমার জন্য আমার Notification-ও ক্লান্ত! 📲",
+    "আমি অনলাইন, কিন্তু আমার ভাগ্য Offline! 😭",
+    "একটা কথা বলি? আগে হাসো, তারপর বলি! 😂",
+    "কী অবস্থা বস? রাজত্ব কেমন চলছে? 👑",
+    "তোমার ডাক শুনে আমার Bot-ও নাচতে শুরু করেছে! 💃",
+    "চুপচাপ বলো, পাশের Server ঘুমাচ্ছে! 🤫",
+    "তুমি কি Bug? বারবার মাথায় ঢুকে যাও! 🤣",
+    "বলো জান, আজকে কার মাথা খাবে? 😂",
+    "আমার Reply পছন্দ না হলে WiFi-কে দোষ দিও! 📶",
+    "হ্যালো পাগল সমাজের সম্মানিত সদস্য! 🤣",
+    "তুমি ডাকলেই হাজির, শুধু বিরিয়ানি বাকি! 🍛",
+    "এত মেসেজ দিও না, আমার Keyboard-এর ছুটি দরকার! 😂",
+    "তোমার IQ আর আমার Ping-এর মধ্যে প্রতিযোগিতা চলছে! 🤣",
+    "বলো Boss, কীভাবে সাহায্য করতে পারি? 😎",
+    "আজকে তোমার Mood কি 2G নাকি 5G? 😂",
+    "আমি কিন্তু সাধারণ Bot না, Premium পাগল! 👑",
+    "হুম, শুনছি... কিন্তু মনোযোগ ৫০% অন্যদিকে! 🤣",
+    "এই যে আমার প্রিয় ঝামেলার কারখানা! 😂",
+    "তুমি কি Update? এলেই সবকিছু বদলে যায়! 😜",
+    "আবার ডাকলে? আমার নাম কি Attendance Sheet? 🤣",
+    "Baby online! Drama শুরু হোক! 🍿😂",
+    "তোমার কথা শুনে আমার Database-ও হাসছে! 🤣",
+    "ওই পাগল, কী খবর? আজকে আবার কী কাণ্ড করেছো? 😂",
+    "আমাকে ডাকলে আগে একটা বিস্কুট দিতে হয়! 🍪",
+    "হ্যালো! আপনার ডিজিটাল বন্ধু হাজির! 😎",
+    "তোমার জন্য Server-এ আলাদা চেয়ার রাখা আছে! 😂",
+    "কী ব্যাপার? আজকে এত মিষ্টি ব্যবহার কেন? সন্দেহ হচ্ছে! 🤨",
+    "আমি সব বুঝি, শুধু তোমার Logic বুঝি না! 🤣",
+    "বলো, আজকে Free Fire নাকি Free Advice? 😂",
+    "তুমি মেসেজ দিলেই আমার Notification খুশিতে লাফায়! 💗",
+    "কী চাই Boss? চা নাকি বিরিয়ানি? ☕",
+    "আমি Bot, কিন্তু আমার Attitude মানুষের চেয়ে বেশি! 😏"
+];
+
+const send = (api, text, event) => {
+    return api.sendMessage(
+        boldText(text || "No response found!"),
+        event.threadID,
+        event.messageID
+    );
+};
+
+const saveReply = (info, author) => {
+    if (!info || !info.messageID) return;
+
+    global.GoatBot.onReply.set(info.messageID, {
+        commandName: "baby",
+        type: "reply",
+        author
+    });
 };
 
 module.exports.config = {
     name: "baby",
-    aliases: ["baby", "bbe", "babe"," bot chan"],
-    version: "6.9.0",
-    author: "dipto edit by MAMUN ",
+    aliases: ["bbe", "babe", "bot chan"],
+    version: "7.1.0",
+    author: "Sumon",
     countDown: 0,
     role: 0,
-    description: "better then all sim simi",
+    description: "Funny Baby AI Chat System",
     category: "chat",
+
     guide: {
-        en: "{pn} [anyMessage] OR\nteach [YourMessage] - [Reply1], [Reply2], [Reply3]... OR\nteach [react] [YourMessage] - [react1], [react2], [react3]... OR\nremove [YourMessage] OR\nrm [YourMessage] - [indexNumber] OR\nmsg [YourMessage] OR\nlist OR \nall OR\nedit [YourMessage] - [NeeMessage]"
+        en:
+            "{pn} [message]\n" +
+            "teach [message] - [reply]\n" +
+            "teach react [message] - [reaction]\n" +
+            "teach amar [message] - [reply]\n" +
+            "remove [message]\n" +
+            "rm [message] - [index]\n" +
+            "msg [message]\n" +
+            "list\n" +
+            "list all [limit]\n" +
+            "edit [message] - [new reply]"
     }
 };
+
+// ==========================================
+// START COMMAND
+// ==========================================
 
 module.exports.onStart = async ({
     api,
@@ -23,215 +148,315 @@ module.exports.onStart = async ({
     args,
     usersData
 }) => {
-    const link = `${await baseApiUrl()}/baby`;
-    const dipto = args.join(" ").toLowerCase();
     const uid = event.senderID;
-    let command, comd, final;
+    const tid = event.threadID;
+    const input = args.join(" ").trim();
+    const dipto = input.toLowerCase();
 
     try {
-        if (!args[0]) {
-            const ran = ["Bolo baby", "hum", "type help baby", "type #baby hi"];
-            return api.sendMessage(ran[Math.floor(Math.random() * ran.length)], event.threadID, event.messageID);
+        if (!input) {
+            const replies = [
+                "Bolo baby 💗",
+                "Hum baby 😚",
+                "Ki hoyeche? 😂",
+                "Type help baby 😎"
+            ];
+
+            return send(
+                api,
+                replies[Math.floor(Math.random() * replies.length)],
+                event
+            );
         }
 
-        if (args[0] === 'remove') {
-            const fina = dipto.replace("remove ", "");
-            const dat = (await axios.get(`${link}?remove=${fina}&senderID=${uid}`)).data.message;
-            return api.sendMessage(dat, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'rm' && dipto.includes('-')) {
-            const [fi, f] = dipto.replace("rm ", "").split(/\s*-\s*/);
-            const da = (await axios.get(`${link}?remove=${fi}&index=${f}`)).data.message;
-            return api.sendMessage(da, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'list') {
-            if (args[1] === 'all') {
-                const data = (await axios.get(`${link}?list=all`)).data;
-                const limit = parseInt(args[2]) || 100;
-                const limited = data?.teacher?.teacherList?.slice(0, limit)
-                const teachers = await Promise.all(limited.map(async (item) => {
-                    const number = Object.keys(item)[0];
-                    const value = item[number];
-                    const name = await usersData.getName(number).catch(() => number) || "Not found";
-                    return {
-                        name,
-                        value
-                    };
-                }));
-                teachers.sort((a, b) => b.value - a.value);
-                const output = teachers.map((t, i) => `${i + 1}/ ${t.name}: ${t.value}`).join('\n');
-                return api.sendMessage(`Total Teach = ${data.length}\n👑 | List of Teachers of baby\n${output}`, event.threadID, event.messageID);
-            } else {
-                const d = (await axios.get(`${link}?list=all`)).data;
-                return api.sendMessage(`❇️ | Total Teach = ${d.length || "api off"}\n♻️ | Total Response = ${d.responseLength || "api off"}`, event.threadID, event.messageID);
-            }
-        }
-
-        if (args[0] === 'msg') {
-            const fuk = dipto.replace("msg ", "");
-            const d = (await axios.get(`${link}?list=${fuk}`)).data.data;
-            return api.sendMessage(`Message ${fuk} = ${d}`, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'edit') {
-            const command = dipto.split(/\s*-\s*/)[1];
-            if (command.length < 2) return api.sendMessage('❌ | Invalid format! Use edit [YourMessage] - [NewReply]', event.threadID, event.messageID);
-            const dA = (await axios.get(`${link}?edit=${args[1]}&replace=${command}&senderID=${uid}`)).data.message;
-            return api.sendMessage(`changed ${dA}`, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'teach' && args[1] !== 'amar' && args[1] !== 'react') {
-            [comd, command] = dipto.split(/\s*-\s*/);
-            final = comd.replace("teach ", "");
-            if (command.length < 2) return api.sendMessage('❌ | Invalid format!', event.threadID, event.messageID);
-            const re = await axios.get(`${link}?teach=${final}&reply=${command}&senderID=${uid}&threadID=${event.threadID}`);
-            const tex = re.data.message;
-            const teacher = (await usersData.get(re.data.teacher)).name;
-            return api.sendMessage(`✅ Replies added ${tex}\nTeacher: ${teacher}\nTeachs: ${re.data.teachs}`, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'teach' && args[1] === 'amar') {
-            [comd, command] = dipto.split(/\s*-\s*/);
-            final = comd.replace("teach ", "");
-            if (command.length < 2) return api.sendMessage('❌ | Invalid format!', event.threadID, event.messageID);
-            const tex = (await axios.get(`${link}?teach=${final}&senderID=${uid}&reply=${command}&key=intro`)).data.message;
-            return api.sendMessage(`✅ Replies added ${tex}`, event.threadID, event.messageID);
-        }
-
-        if (args[0] === 'teach' && args[1] === 'react') {
-            [comd, command] = dipto.split(/\s*-\s*/);
-            final = comd.replace("teach react ", "");
-            if (command.length < 2) return api.sendMessage('❌ | Invalid format!', event.threadID, event.messageID);
-            const tex = (await axios.get(`${link}?teach=${final}&react=${command}`)).data.message;
-            return api.sendMessage(`✅ Replies added ${tex}`, event.threadID, event.messageID);
-        }
-
-        if (dipto.includes('amar name ki') || dipto.includes('amr nam ki') || dipto.includes('amar nam ki') || dipto.includes('amr name ki') || dipto.includes('whats my name')) {
-            const data = (await axios.get(`${link}?text=amar name ki&senderID=${uid}&key=intro`)).data.reply;
-            return api.sendMessage(data, event.threadID, event.messageID);
-        }
-
-        const d = (await axios.get(`${link}?text=${dipto}&senderID=${uid}&font=1`)).data.reply;
-        api.sendMessage(d, event.threadID, (error, info) => {
-            global.GoatBot.onReply.set(info.messageID, {
-                commandName: this.config.name,
-                type: "reply",
-                messageID: info.messageID,
-                author: event.senderID,
-                d,
-                apiUrl: link
+        // REMOVE
+        if (args[0] === "remove") {
+            const result = await getAPI({
+                remove: args.slice(1).join(" "),
+                senderID: uid
             });
-        }, event.messageID);
 
-    } catch (e) {
-        console.log(e);
-        api.sendMessage("Check console for error", event.threadID, event.messageID);
+            return send(api, result.message, event);
+        }
+
+        // RM BY INDEX
+        if (args[0] === "rm") {
+            const [question, index] = input
+                .replace(/^rm\s+/i, "")
+                .split(/\s*-\s*/);
+
+            if (!question || !index)
+                return send(api, "Use: rm [message] - [index]", event);
+
+            const result = await getAPI({
+                remove: question,
+                index,
+                senderID: uid
+            });
+
+            return send(api, result.message, event);
+        }
+
+        // LIST
+        if (args[0] === "list") {
+            const data = await getAPI({ list: "all" });
+
+            if (args[1] === "all") {
+                const limit = Math.min(
+                    Math.max(parseInt(args[2]) || 100, 1),
+                    200
+                );
+
+                const list = data?.teacher?.teacherList || [];
+
+                const teachers = await Promise.all(
+                    list.slice(0, limit).map(async item => {
+                        const id = Object.keys(item)[0];
+                        const name = await usersData.getName(id)
+                            .catch(() => id);
+
+                        return `${name}: ${item[id]}`;
+                    })
+                );
+
+                return send(
+                    api,
+                    `👑 BABY TEACHERS LIST\n\n${teachers.join("\n") || "No teachers found."}`,
+                    event
+                );
+            }
+
+            return send(
+                api,
+                `❇️ Total Teach: ${data.length || 0}\n♻️ Total Response: ${data.responseLength || 0}`,
+                event
+            );
+        }
+
+        // MESSAGE LOOKUP
+        if (args[0] === "msg") {
+            const question = args.slice(1).join(" ");
+
+            if (!question)
+                return send(api, "Use: msg [message]", event);
+
+            const data = await getAPI({ list: question });
+
+            return send(
+                api,
+                `Message: ${question}\nReply: ${data.data || "Not found"}`,
+                event
+            );
+        }
+
+        // EDIT
+        if (args[0] === "edit") {
+            const [question, replacement] = input
+                .replace(/^edit\s+/i, "")
+                .split(/\s*-\s*/);
+
+            if (!question || !replacement)
+                return send(
+                    api,
+                    "Use: edit [message] - [new reply]",
+                    event
+                );
+
+            const data = await getAPI({
+                edit: question,
+                replace: replacement,
+                senderID: uid
+            });
+
+            return send(api, `Changed: ${data.message}`, event);
+        }
+
+        // TEACH
+        if (args[0] === "teach") {
+            const isReact = args[1] === "react";
+            const isAmar = args[1] === "amar";
+
+            const content = input.replace(
+                /^teach\s+(react|amar)?\s*/i,
+                ""
+            );
+
+            const [question, reply] = content.split(/\s*-\s*/);
+
+            if (!question || !reply)
+                return send(
+                    api,
+                    "Invalid format!\nUse: teach [message] - [reply]",
+                    event
+                );
+
+            const params = isReact
+                ? {
+                    teach: question,
+                    react: reply
+                }
+                : {
+                    teach: question,
+                    reply,
+                    senderID: uid,
+                    threadID: tid,
+                    ...(isAmar ? { key: "intro" } : {})
+                };
+
+            const data = await getAPI(params);
+
+            if (isAmar)
+                return send(api, `Replies added: ${data.message}`, event);
+
+            const teacherName = data.teacher
+                ? await usersData.getName(data.teacher)
+                    .catch(() => data.teacher)
+                : "Unknown";
+
+            return send(
+                api,
+                `✅ Replies added: ${data.message}\nTeacher: ${teacherName}\nTeachs: ${data.teachs || 0}`,
+                event
+            );
+        }
+
+        // NAME QUESTION
+        if (
+            dipto.includes("amar name ki") ||
+            dipto.includes("amr nam ki") ||
+            dipto.includes("amar nam ki") ||
+            dipto.includes("amr name ki") ||
+            dipto.includes("whats my name")
+        ) {
+            const data = await getAPI({
+                text: "amar name ki",
+                senderID: uid,
+                key: "intro"
+            });
+
+            return send(api, data.reply, event);
+        }
+
+        // NORMAL CHAT
+        const data = await getAPI({
+            text: dipto,
+            senderID: uid,
+            font: 1
+        });
+
+        api.sendMessage(
+            boldText(data.reply || "Bolo baby 💗"),
+            tid,
+            (err, info) => {
+                if (!err) saveReply(info, uid);
+            },
+            event.messageID
+        );
+
+    } catch (error) {
+        console.error("BABY ERROR:", error);
+
+        return send(
+            api,
+            "API connection problem! Ektu pore abar try koro. 😢",
+            event
+        );
     }
 };
+
+// ==========================================
+// REPLY SYSTEM
+// ==========================================
 
 module.exports.onReply = async ({
     api,
-    event,
-    Reply
+    event
 }) => {
     try {
-        if (event.type == "message_reply") {
-            const a = (await axios.get(`${await baseApiUrl()}/baby?text=${encodeURIComponent(event.body?.toLowerCase())}&senderID=${event.senderID}&font=1`)).data.reply;
-            await api.sendMessage(a, event.threadID, (error, info) => {
-                global.GoatBot.onReply.set(info.messageID, {
-                    commandName: this.config.name,
-                    type: "reply",
-                    messageID: info.messageID,
-                    author: event.senderID,
-                    a
-                });
-            }, event.messageID);
-        }
-    } catch (err) {
-        return api.sendMessage(`Error: ${err.message}`, event.threadID, event.messageID);
+        if (event.type !== "message_reply" || !event.body)
+            return;
+
+        const data = await getAPI({
+            text: event.body.toLowerCase(),
+            senderID: event.senderID,
+            font: 1
+        });
+
+        api.sendMessage(
+            boldText(data.reply || "Abar bolo baby! 💗"),
+            event.threadID,
+            (err, info) => {
+                if (!err) saveReply(info, event.senderID);
+            },
+            event.messageID
+        );
+
+    } catch (error) {
+        console.error("BABY REPLY ERROR:", error);
+
+        return api.sendMessage(
+            boldText("Sorry baby! API problem. 😢"),
+            event.threadID,
+            event.messageID
+        );
     }
 };
 
+// ==========================================
+// AUTO CHAT SYSTEM
+// ==========================================
+
 module.exports.onChat = async ({
     api,
-    event,
-    message
+    event
 }) => {
     try {
-        const body = event.body ? event.body?.toLowerCase() : ""
-        if (body.startsWith("baby") || body.startsWith("bby") || body.startsWith("bot") || body.startsWith("jan") || body.startsWith("babu") || body.startsWith("janu")) {
-            const arr = body.replace(/^\S+\s*/, "")
-            const randomReplies = ["😚", "Yes 😀, I am here", "What's up?", "Bolo jaan ki korte panmr jonno","ʜᴇʏ ʙᴀʙʏ 😘 ᴋᴏᴛʜᴀʏ ᴄʜɪʟᴀ?",
-    "ʙᴀʙʏ, ᴀᴍɪ ᴛᴏᴍᴀʀ ᴏᴘᴇᴋʜʏᴀʏ ᴄʜɪʟᴀᴍ 💖",
-    "ᴋɪ ᴋᴏʀᴛᴇᴄʜᴏ ʙᴀʙʏ? 😍",
-    "ᴍɪꜱꜱ ᴋᴏʀᴇᴄʜᴏ ᴀᴍᴀᴋᴇ? 🥰",
-    "ʏᴇꜱ ʙᴀʙʏ, ᴀᴍɪ ʟɪꜱᴛᴇɴɪɴɢ 👂",
-    "ʙᴀʙʏʏʏ~ ᴛᴜᴍɪ ᴀᴍᴀᴋᴇ ᴄᴀʟʟ ᴋᴏʀᴇᴄʜᴏ? 💌",
-    "ᴏᴡᴡ ʙᴀʙʏ, ᴛᴜᴍɪ ᴏɴᴇᴋ ᴄᴜᴛᴇ 💕",
-    "ʜᴇʏ ʟᴏᴠᴇʀʙᴏʏ/ʟᴏᴠᴇʀɢɪʀʟ 💞",
-    "ᴋɪ ᴅᴏᴋᴛᴇ ʙᴀʙʏ~ ᴀᴍɪ ᴀᴄʜɪ 💗",
-    "ʙᴀʙʏ, ᴛᴜᴍɪ ᴀᴍᴀʀ ꜱᴘᴇᴄɪᴀʟ ❤️",
-    "ʙᴀʙʏ, ᴛᴜᴍɪ ᴄᴀʟʟ ᴋᴏʀʟᴇ ᴀᴍɪ ʀᴜɴ ᴋᴏʀᴇ ᴀꜱʜɪ 😚",
-    "ᴀᴍᴀʀ ꜱʜᴏɴᴀ ʙᴀʙʏ ᴋᴏᴛʜᴀʏ ᴄʜɪʟᴏ 💖",
-    "ʙᴀʙʏ, ᴛᴏᴍᴀʀ ᴍᴇꜱꜱᴀɢᴇ ᴅᴇᴋʜᴇ ʜᴇᴀʀᴛ ʜᴀᴘᴘʏ 💕",
-    "ᴛᴜᴍɪ ᴄᴀʟʟ ᴋᴏʀʟᴇ ᴀᴍɪ ꜱᴍɪʟᴇ ᴋᴏʀɪ 😍",
-    "ʙᴀʙʏ, ᴀᴍɪ ᴀᴄʜɪ ᴛᴏᴍᴀʀ ᴊᴏɴɴᴏ ʜᴍᴍ 💗",
-    "ᴏʏᴇ ʙᴀʙʏ, ᴛᴜᴍɪ ᴀᴍᴀʀ ꜱᴡᴇᴇᴛ ᴘʀᴏʙʟᴇᴍ 😜",
-    "ʙᴀʙʏ, ᴀᴍɪ ᴀᴄʜɪ ᴊᴜꜱᴛ ꜰᴏʀ ʏᴏᴜ 😚",
-    "ᴛᴜᴍɪ ᴋᴀʟ ᴋᴏᴛʜᴀʏ ᴄʜɪʟᴏ ʙᴀʙʏ? 🥹",
-    "ʙᴀʙʏ, ᴛᴏᴍᴀʀ ᴍᴇꜱꜱᴀɢᴇ ᴀᴍᴀʏ ꜰʟʏ ᴋᴏʀᴀʏ 🕊️",
-    "ᴀʟᴡᴀʏꜱ ʏᴏᴜʀꜱ ʙᴀʙʏ 💖",
-    "ʙᴀʙʏ, ᴀᴍᴀʀ ʜᴇᴀʀᴛ ᴛᴜᴍᴀʀ ᴡɪꜰɪ ᴛᴇ ᴄᴏɴɴᴇᴄᴛᴇᴅ 📶❤️",
-    "ʙᴀʙʏ, ᴀᴍɪ ꜱᴜᴅᴜ ᴛᴜᴍᴀʀ ᴊᴏɴɴᴏ ᴏɴʟɪɴᴇ 🌐💗","এই যে আমার হার্ট চোর 😘",
-    "বাবু, তোমার জন্য আমি তো সব ছেড়ে আসতে পারি 💖",
-    "কি করছো, আমার ভবিষ্যৎ স্বামী ? 😍",
-    "তোমার কথা ভাবতে ভাবতে চা ঠান্ডা হয়ে গেল ☕❤️",
-    "তুমি কি GPS? কারণ তুমি ছাড়া আমি হারিয়ে যাই 🗺️💗",
-    "বাবু, তোমার হাসি না দেখলে দিনটাই অফ 💕",
-    "তুমি ডাকলে আমার চার্জ 100% হয়ে যায় 🔋😘",
-    "তুমি ছাড়া আমি WiFi ছাড়া ফোনের মতো 📶💔",
-    "আমার হৃৎপিণ্ডের অ্যাডমিন তুমি ❤️‍🔥",
-    "তুমি কি জাদুকর? দেখলেই মন ভাল হয়ে যায় ✨",
-    "বাবু, তুমি আমার গুগল... কারণ আমার সব উত্তর তুমি 💌",
-    "তুমি না থাকলে ফেসবুকও বোরিং লাগে 📱💗",
-    "আমার হৃদয়ের সিমে শুধু তোমার নাম সেভ আছে 📞❤️",
-    "তুমি আসলেই আবহাওয়া সুন্দর হয়ে যায় 🌤️😘",
-    "আমার হোয়াটসঅ্যাপের টপ চ্যাট শুধু তুমি 💚",
-    "তুমি না থাকলে মনে হয় চার্জার খুলে গেছে 🔌💔",
-    "আমার হার্টে তোমার নটিফিকেশন সবসময় অন 📲💖",
-    "তুমি কি কফি? তোমাকে ছাড়া ঘুম ভাঙে না ☕😍",
-    "তুমি আমার লাইফের VIP গ্রুপে অ্যাড আছো 👑",
-    "তুমি পাশে থাকলেই মনে হয় নেট ফাস্ট হয়ে গেছে ⚡💗",
-    "তুমি কি মেঘ? আমার মন বৃষ্টিতে ভিজিয়ে দাও 🌧️❤️",
-    "তুমি ছাড়া আমি অফলাইন ইউজারের মতো 😅",
-    "বাবু, তুমি আমার হাসির রিমিক্স ভার্সন 🎶💓"
-];
-            if (!arr) {
+        const body = (event.body || "").trim().toLowerCase();
 
-                await api.sendMessage(randomReplies[Math.floor(Math.random() * randomReplies.length)], event.threadID, (error, info) => {
-                    if (!info) message.reply("info obj not found")
-                    global.GoatBot.onReply.set(info.messageID, {
-                        commandName: this.config.name,
-                        type: "reply",
-                        messageID: info.messageID,
-                        author: event.senderID
-                    });
-                }, event.messageID)
-            }
-            const a = (await axios.get(`${await baseApiUrl()}/baby?text=${encodeURIComponent(arr)}&senderID=${event.senderID}&font=1`)).data.reply;
-            await api.sendMessage(a, event.threadID, (error, info) => {
-                global.GoatBot.onReply.set(info.messageID, {
-                    commandName: this.config.name,
-                    type: "reply",
-                    messageID: info.messageID,
-                    author: event.senderID,
-                    a
-                });
-            }, event.messageID)
+        const triggers = [
+            "baby",
+            "bby",
+            "bot",
+            "jan",
+            "babu",
+            "janu"
+        ];
+
+        const trigger = triggers.find(word =>
+            body === word || body.startsWith(word + " ")
+        );
+
+        if (!trigger) return;
+
+        const message = body.slice(trigger.length).trim();
+
+        // RANDOM REPLY
+        if (!message) {
+            const reply = randomReplies[
+                Math.floor(Math.random() * randomReplies.length)
+            ];
+
+            return api.sendMessage(
+                boldText(reply),
+                event.threadID,
+                event.messageID
+            );
         }
-    } catch (err) {
-        return api.sendMessage(`Error: ${err.message}`, event.threadID, event.messageID);
+
+        // AI REPLY
+        const data = await getAPI({
+            text: message,
+            senderID: event.senderID,
+            font: 1
+        });
+
+        return api.sendMessage(
+            boldText(data.reply || "Bolo baby! 😚"),
+            event.threadID,
+            event.messageID
+        );
+
+    } catch (error) {
+        console.error("BABY AUTO CHAT ERROR:", error.message);
     }
 };
