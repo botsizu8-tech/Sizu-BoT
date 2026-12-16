@@ -13,15 +13,11 @@ const SC_MAP = {
 };
 
 function sc(text) {
-  return String(text ?? "")
-    .split("")
-    .map(c => SC_MAP[c] || c)
-    .join("");
+  if (typeof text !== "string") return String(text || "");
+  return text.split("").map(c => SC_MAP[c] || c).join("");
 }
 
 function formatTime(seconds) {
-  seconds = Math.floor(Number(seconds) || 0);
-
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -65,6 +61,7 @@ module.exports = {
     countDown: 5,
     role: 0,
     shortDescription: "Bot and System Uptime",
+    longDescription: "Show bot and system uptime information",
     category: "info",
     guide: {
       en: "{pn}"
@@ -73,16 +70,16 @@ module.exports = {
 
   onStart: async function ({ message }) {
     try {
-      // Uptime
+      // Bot Uptime
       const botUptime = process.uptime();
       const sysUptime = os.uptime();
 
-      // CPU
+      // CPU Information
       const cpus = os.cpus() || [];
       const cores = cpus.length;
-      const cpuModel = cpus[0]?.model?.trim() || "Unknown";
+      const cpuModel = (cpus[0]?.model || "Unknown").trim();
 
-      // RAM
+      // RAM Information
       const totalMem = os.totalmem();
       const freeMem = os.freemem();
       const usedMem = totalMem - freeMem;
@@ -95,41 +92,24 @@ module.exports = {
       const botName =
         global.GoatBot?.config?.nickNameBot || "DI-ABLO JI-SOO";
 
-      const cmdCount = getCount(global.GoatBot?.commands);
+      const cmdCount = global.GoatBot?.commands?.size || 0;
 
-      const db = global.db;
+      const userCount = getCount(global.db?.allUserData);
+      const threadCount = getCount(global.db?.allThreadData);
 
-      const userCount = getCount(db?.allUserData);
-      const threadCount = getCount(db?.allThreadData);
-
-      // System Information
-      const platform = os.platform();
-      const arch = os.arch();
-      const nodeVersion = process.version;
-
-      // Message Body
+      // Message Design (Original)
       let body = sc("ᴜᴘᴛɪᴍᴇ ꜱᴛᴀᴛᴜꜱ\n");
-
       body += "───────────────\n";
-
       body += `${sc("ʙᴏᴛ ᴜᴘ")} : ${formatTime(botUptime)}\n`;
       body += `${sc("ꜱʏꜱ ᴜᴘ")} : ${formatTime(sysUptime)}\n`;
-
-      body += `${sc("ꜱʏꜱᴛᴇᴍ")} : ${sc(platform)} ${sc(arch)} (${cores} ${sc("cores")})\n`;
-
-      body += `${sc("ᴄᴘᴜ")} : ${cpuModel}\n`;
-
-      body += `${sc("ʀᴀᴍ")} : ${human(usedMem)} / ${human(totalMem)} (${memPercent}%)\n`;
-
-      body += `${sc("ɴᴏᴅᴇ")} : ${nodeVersion}\n`;
-
+      body += `${sc("ꜱʏꜱᴛᴇᴍ")} : ${sc(os.platform())} ${sc(os.arch())} (${cores} ${sc("cores")})\n`;
+      body += `${sc("ʀᴀᴍ")}    : ${human(usedMem)} / ${human(totalMem)} (${memPercent}%)\n`;
+      body += `${sc("ɴᴏᴅᴇ")}   : ${process.version}\n`;
       body += "───────────────\n";
+      body += `${sc("ʙᴏᴛ")}    : ${sc(botName)}\n`;
+      body += `${sc("ᴄᴍᴅꜱ")}   : ${cmdCount} | ${sc("ᴜꜱᴇʀꜱ")}: ${userCount} | ${sc("ɢᴄ")}: ${threadCount}`;
 
-      body += `${sc("ʙᴏᴛ")} : ${sc(botName)}\n`;
-
-      body += `${sc("ᴄᴍᴅꜱ")} : ${cmdCount} | ${sc("ᴜꜱᴇʀꜱ")} : ${userCount} | ${sc("ɢᴄ")} : ${threadCount}`;
-
-      // Random Effects
+      // Random Avatar Effects
       const effects = [
         "avatar_love",
         "avatar_anger",
@@ -141,14 +121,14 @@ module.exports = {
         Math.floor(Math.random() * effects.length)
       ];
 
-      // Reply with Effect
+      // Reply with Random Effect
       try {
         return await message.reply({
           body: body,
           effect: effect
         });
       } catch (error) {
-        // Fallback without effect
+        console.log("[UPTIME EFFECT FALLBACK]", error.message);
         return await message.reply(body);
       }
 
@@ -156,7 +136,7 @@ module.exports = {
       console.error("[UPTIME ERROR]", error);
 
       return message.reply(
-        "❌ Something went wrong while getting uptime information."
+        "❌ Uptime Error: " + error.message
       );
     }
   }
