@@ -1,14 +1,14 @@
 const axios = require("axios");
 
 const mahmud = async () => {
-        const base = await axios.get("https://raw.githubusercontent.com/aura-mahmud/HINATA/main/baseApiUrl.json");
+        const base = await axios.get("https://raw.githubusercontent.com/mahmud-aura-dev/HINATA/main/baseApiUrl.json");
         return base.data.mahmud;
 };
 
 module.exports = {
         config: {
                 name: "chagol",
-                version: "3.7",
+                version: "7.7",
                 author: "MahMUD",
                 countDown: 10,
                 role: 0,
@@ -36,7 +36,7 @@ module.exports = {
                 vi: {
                         noTarget: "× Cưng ơi, hãy gắn thẻ, phản hồi hoặc cung cấp UID mục tiêu.",
                         success: "Baby, it’s just for fun. Don’t take it seriously.\n• 𝐄𝐟𝐟𝐞𝐜𝐭: 𝐂𝐡𝐚𝐠𝐨𝐥\n• 𝐓𝐚𝐫𝐠𝐞𝐭: %1",
-                        error: "API error: %1. Contact MahMUD for help.\n•WhatsApp: 01836298139"
+                        error: "API error: %1. Contact Sumon for help.\n•WhatsApp: 01615197003"
                 }
         },
 
