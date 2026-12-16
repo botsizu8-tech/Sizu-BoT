@@ -43,7 +43,7 @@ function human(bytes) {
 module.exports = {
   config: {
     name: "uptime",
-    aliases: ["up", "runtime", "up2"],
+    aliases: ["up", "runtime", "up"],
     version: "2.0.0",
     author: "protik || fca by neoaz",
     countDown: 5,
