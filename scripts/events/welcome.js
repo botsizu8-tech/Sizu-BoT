@@ -12,7 +12,7 @@ const GIF_PATH = path.join(CACHE_DIR, "sumon_bot_added.gif");
 module.exports = {
   config: {
     name: "welcome",
-    version: "10.0",
+    version: "11.0",
     author: "Sumon",
     category: "events"
   },
@@ -29,7 +29,6 @@ module.exports = {
         "Eɴᴊᴏʏ ʏᴏᴜʀ sᴛᴀʏ ᴀɴᴅ ᴍᴀᴋᴇ ɢʀᴇᴀᴛ ᴍᴇᴍᴏʀɪᴇs!",
 
       botAddedMessage:
-        "ᴘᴏᴡᴇʀᴇᴅ\n" +
         "━━━━━━━━━━━━━━━━━━━━\n\n" +
         "🤖 𝗕ᴏᴛ Sᴜᴄᴄᴇssғᴜʟʟʏ Aᴅᴅᴇᴅ!\n\n" +
         "━━━━━━━━━━━━━━━━━━━━\n\n" +
@@ -60,8 +59,6 @@ module.exports = {
     const { threadID } = event;
     const threadData = await threadsData.get(threadID);
 
-    if (!threadData.settings.sendWelcomeMessage) return;
-
     const addedMembers =
       event.logMessageData?.addedParticipants || [];
 
@@ -73,10 +70,7 @@ module.exports = {
     for (const user of addedMembers) {
       const userID = String(user.userFbId);
 
-      // =====================================
       // BOT ADDED TO GROUP
-      // =====================================
-
       if (userID === botID) {
         if (nickNameBot) {
           try {
@@ -104,18 +98,27 @@ module.exports = {
             body: botMessage,
             attachment: fs.createReadStream(gifPath)
           });
+
+          console.log("[WELCOME] Bot added GIF sent successfully!");
         } catch (err) {
-          console.error("[WELCOME] GIF error:", err);
-          await message.send(botMessage);
+          console.error("[WELCOME] GIF sending failed:", err);
+
+          try {
+            await message.send(botMessage);
+          } catch (sendError) {
+            console.error("[WELCOME] Text sending failed:", sendError);
+          }
         }
 
         continue;
       }
 
-      // =====================================
-      // NEW MEMBER INFORMATION
-      // =====================================
+      // NORMAL MEMBER WELCOME SETTING
+      if (!threadData.settings.sendWelcomeMessage) {
+        continue;
+      }
 
+      // NEW MEMBER INFORMATION
       const userName = user.fullName || "New Member";
 
       let inviterName = "Group Admin";
@@ -132,7 +135,7 @@ module.exports = {
         ? event.participantIDs.length
         : 0;
 
-      let { welcomeMessage } = threadData.data;
+      let { welcomeMessage } = threadData.data || {};
 
       if (!welcomeMessage) {
         welcomeMessage = getLang("defaultWelcomeMessage");
@@ -177,7 +180,7 @@ module.exports = {
         await fs.pathExists(welcomeImagePath)
       ) {
         form.attachment = fs.createReadStream(welcomeImagePath);
-      } else if (threadData.data.welcomeAttachment) {
+      } else if (threadData.data?.welcomeAttachment) {
         try {
           const attachments = threadData.data.welcomeAttachment
             .map(file => drive.getFile(file, "stream"));
@@ -192,7 +195,11 @@ module.exports = {
         }
       }
 
-      await message.send(form);
+      try {
+        await message.send(form);
+      } catch (err) {
+        console.error("[WELCOME] Welcome send error:", err);
+      }
 
       if (welcomeImagePath) {
         setTimeout(() => {
@@ -211,19 +218,45 @@ async function downloadBotGif() {
   await fs.ensureDir(CACHE_DIR);
 
   if (await fs.pathExists(GIF_PATH)) {
-    const stat = await fs.stat(GIF_PATH);
-    if (stat.size > 1000) return GIF_PATH;
+    try {
+      const oldBuffer = await fs.readFile(GIF_PATH);
+
+      const validGIF =
+        oldBuffer.toString("ascii", 0, 6) === "GIF87a" ||
+        oldBuffer.toString("ascii", 0, 6) === "GIF89a";
+
+      if (validGIF && oldBuffer.length > 1000) {
+        return GIF_PATH;
+      }
+
+      await fs.remove(GIF_PATH);
+    } catch (err) {
+      console.error("[WELCOME] Old GIF cache error:", err);
+      await fs.remove(GIF_PATH).catch(() => {});
+    }
   }
 
   const response = await axios.get(GIF_URL, {
     responseType: "arraybuffer",
-    timeout: 30000,
+    timeout: 60000,
+    maxContentLength: 25 * 1024 * 1024,
     headers: {
       "User-Agent": "Mozilla/5.0"
     }
   });
 
-  await fs.writeFile(GIF_PATH, response.data);
+  const buffer = Buffer.from(response.data);
+
+  const isGIF =
+    buffer.toString("ascii", 0, 6) === "GIF87a" ||
+    buffer.toString("ascii", 0, 6) === "GIF89a";
+
+  if (!isGIF || buffer.length <= 1000) {
+    throw new Error("Downloaded file is not a valid GIF");
+  }
+
+  await fs.writeFile(GIF_PATH, buffer);
+
   return GIF_PATH;
 }
 
@@ -553,8 +586,6 @@ async function createWelcomeCard({
   const safeInviter = readableText(inviterName);
   const safeGroup = readableText(threadName);
 
-  // PINK + RED BACKGROUND
-
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, "#240612");
   bg.addColorStop(0.25, "#650D30");
@@ -579,8 +610,6 @@ async function createWelcomeCard({
 
   ctx.fillStyle = redGlow;
   ctx.fillRect(0, 0, W, H);
-
-  // Background particles
 
   const rng = s => {
     const x = Math.sin(s) * 10000;
@@ -901,4 +930,4 @@ async function createWelcomeCard({
   await fs.writeFile(tempPath, canvas.toBuffer("image/png"));
 
   return tempPath;
-  }
+      }
