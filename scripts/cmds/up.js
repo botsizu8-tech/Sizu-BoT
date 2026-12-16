@@ -45,23 +45,15 @@ function human(bytes) {
   return `${value.toFixed(i === 0 ? 0 : 1)}${units[i]}`;
 }
 
-function getCount(data) {
-  if (Array.isArray(data)) return data.length;
-  if (data instanceof Map || data instanceof Set) return data.size;
-  if (data && typeof data === "object") return Object.keys(data).length;
-  return 0;
-}
-
 module.exports = {
   config: {
     name: "uptime",
     aliases: ["up", "runtime"],
-    version: "2.1.0",
+    version: "3.0.0",
     author: "Sumon",
     countDown: 5,
     role: 0,
     shortDescription: "Bot and System Uptime",
-    longDescription: "Show bot and system uptime information",
     category: "info",
     guide: {
       en: "{pn}"
@@ -70,23 +62,22 @@ module.exports = {
 
   onStart: async function ({ message }) {
     try {
-      // Bot Uptime
+      // Uptime
       const botUptime = process.uptime();
       const sysUptime = os.uptime();
 
-      // CPU Information
+      // CPU
       const cpus = os.cpus() || [];
       const cores = cpus.length;
-      const cpuModel = (cpus[0]?.model || "Unknown").trim();
 
-      // RAM Information
+      // RAM
       const totalMem = os.totalmem();
       const freeMem = os.freemem();
       const usedMem = totalMem - freeMem;
 
       const memPercent = totalMem
         ? ((usedMem / totalMem) * 100).toFixed(0)
-        : "0";
+        : 0;
 
       // Bot Information
       const botName =
@@ -94,10 +85,18 @@ module.exports = {
 
       const cmdCount = global.GoatBot?.commands?.size || 0;
 
-      const userCount = getCount(global.db?.allUserData);
-      const threadCount = getCount(global.db?.allThreadData);
+      const userData = global.db?.allUserData;
+      const threadData = global.db?.allThreadData;
 
-      // Message Design (Original)
+      const userCount = Array.isArray(userData)
+        ? userData.length
+        : Object.keys(userData || {}).length;
+
+      const threadCount = Array.isArray(threadData)
+        ? threadData.length
+        : Object.keys(threadData || {}).length;
+
+      // Original Design
       let body = sc("ᴜᴘᴛɪᴍᴇ ꜱᴛᴀᴛᴜꜱ\n");
       body += "───────────────\n";
       body += `${sc("ʙᴏᴛ ᴜᴘ")} : ${formatTime(botUptime)}\n`;
@@ -109,35 +108,12 @@ module.exports = {
       body += `${sc("ʙᴏᴛ")}    : ${sc(botName)}\n`;
       body += `${sc("ᴄᴍᴅꜱ")}   : ${cmdCount} | ${sc("ᴜꜱᴇʀꜱ")}: ${userCount} | ${sc("ɢᴄ")}: ${threadCount}`;
 
-      // Random Avatar Effects
-      const effects = [
-        "avatar_love",
-        "avatar_anger",
-        "avatar_laugh",
-        "avatar_cry"
-      ];
-
-      const effect = effects[
-        Math.floor(Math.random() * effects.length)
-      ];
-
-      // Reply with Random Effect
-      try {
-        return await message.reply({
-          body: body,
-          effect: effect
-        });
-      } catch (error) {
-        console.log("[UPTIME EFFECT FALLBACK]", error.message);
-        return await message.reply(body);
-      }
+      // Simple Text Reply
+      return await message.reply(body);
 
     } catch (error) {
       console.error("[UPTIME ERROR]", error);
-
-      return message.reply(
-        "❌ Uptime Error: " + error.message
-      );
+      return message.reply("Uptime Error: " + error.message);
     }
   }
 };
