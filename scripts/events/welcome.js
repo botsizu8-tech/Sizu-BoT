@@ -5,10 +5,14 @@ const fs = require("fs-extra");
 const path = require("path");
 const axios = require("axios");
 
+const GIF_URL = "https://files.catbox.moe/qto4su.gif";
+const CACHE_DIR = path.join(__dirname, "cache");
+const GIF_PATH = path.join(CACHE_DIR, "sumon_bot_added.gif");
+
 module.exports = {
   config: {
     name: "welcome",
-    version: "9.0",
+    version: "10.0",
     author: "Sumon",
     category: "events"
   },
@@ -16,32 +20,29 @@ module.exports = {
   langs: {
     en: {
       defaultWelcomeMessage:
-        "𝗪𝗲𝗹𝗰𝗼𝗺𝗲 {userName} 🎉\n" +
+        "𝗪ᴇʟᴄᴏᴍᴇ {userName} 🎉\n" +
         "━━━━━━━━━━━━━━━━━━━━\n" +
-        "🌸 Welcome to {threadName}!\n" +
-        "👥 You are our {memberCount} member.\n" +
-        "💗 Added by: {inviterName}\n\n" +
-        "✨ Glad to have you here!\n" +
-        "Enjoy your stay and make great memories!",
+        "🌸 Wᴇʟᴄᴏᴍᴇ ᴛᴏ {threadName}!\n" +
+        "👥 Yᴏᴜ ᴀʀᴇ ᴏᴜʀ {memberCount} ᴍᴇᴍʙᴇʀ.\n" +
+        "💗 Aᴅᴅᴇᴅ ʙʏ: {inviterName}\n\n" +
+        "✨ Gʟᴀᴅ ᴛᴏ ʜᴀᴠᴇ ʏᴏᴜ ʜᴇʀᴇ!\n" +
+        "Eɴᴊᴏʏ ʏᴏᴜʀ sᴛᴀʏ ᴀɴᴅ ᴍᴀᴋᴇ ɢʀᴇᴀᴛ ᴍᴇᴍᴏʀɪᴇs!",
 
       botAddedMessage:
-        "━━━━━━━━━━━━━━━━━━━━\n" +
-        "🤖 BOT SUCCESSFULLY ADDED!\n" +
+        "ᴘᴏᴡᴇʀᴇᴅ\n" +
         "━━━━━━━━━━━━━━━━━━━━\n\n" +
-        "👋 Hello everyone!\n" +
-        "Thank you for adding me to your group.\n\n" +
-        "📌 GROUP INFORMATION\n" +
-        "🏷️ Group: {threadName}\n" +
-        "🤖 Bot: {botName}\n" +
-        "⚙️ Prefix: {prefix}\n\n" +
-        "📖 COMMAND GUIDE\n" +
+        "🤖 𝗕ᴏᴛ Sᴜᴄᴄᴇssғᴜʟʟʏ Aᴅᴅᴇᴅ!\n\n" +
+        "━━━━━━━━━━━━━━━━━━━━\n\n" +
+        "👋 Hᴇʟʟᴏ ᴇᴠᴇʀʏᴏɴᴇ!\n" +
+        "Tʜᴀɴᴋ ʏᴏᴜ ғᴏʀ ᴀᴅᴅɪɴɢ ᴍᴇ ᴛᴏ ʏᴏᴜʀ ɢʀᴏᴜᴘ.\n\n" +
+        "📌 𝗚ʀᴏᴜᴘ Iɴғᴏʀᴍᴀᴛɪᴏɴ\n" +
+        "🏷️ Gʀᴏᴜᴘ: {threadName}\n" +
+        "🤖 Bᴏᴛ: {botName}\n" +
+        "⚙️ Pʀᴇғɪx: {prefix}\n\n" +
+        "📖 𝗖ᴏᴍᴍᴀɴᴅ Gᴜɪᴅᴇ\n" +
         "» {prefix}help\n" +
-        "» Check all available commands.\n\n" +
-        "✨ SETUP YOUR GROUP\n" +
-        "» Configure your welcome message.\n" +
-        "» Explore my available commands.\n" +
-        "» Enjoy your group experience!\n\n" +
-        "💗 Powered By Sumon\n" +
+        "» Cʜᴇᴄᴋ ᴀʟʟ ᴀᴠᴀɪʟᴀʙʟᴇ ᴄᴏᴍᴍᴀɴᴅs.\n\n" +
+        "💗 Pᴏᴡᴇʀᴇᴅ Bʏ Sᴜᴍᴏɴ\n" +
         "━━━━━━━━━━━━━━━━━━━━"
     }
   },
@@ -67,13 +68,16 @@ module.exports = {
     const threadName = threadData.threadName || "Our Group";
     const prefix = global.utils.getPrefix(threadID);
     const inviterID = event.author;
+    const botID = String(api.getCurrentUserID());
 
     for (const user of addedMembers) {
-      const userID = user.userFbId;
-      const botID = api.getCurrentUserID();
+      const userID = String(user.userFbId);
 
+      // =====================================
       // BOT ADDED TO GROUP
-      if (String(userID) === String(botID)) {
+      // =====================================
+
+      if (userID === botID) {
         if (nickNameBot) {
           try {
             await api.changeNickname(
@@ -82,7 +86,7 @@ module.exports = {
               botID
             );
           } catch (err) {
-            console.error("Nickname update failed:", err);
+            console.error("[WELCOME] Nickname error:", err);
           }
         }
 
@@ -93,11 +97,25 @@ module.exports = {
           .replace(/\{botName\}/g, botName)
           .replace(/\{prefix\}/g, prefix);
 
-        await message.send(botMessage);
+        try {
+          const gifPath = await downloadBotGif();
+
+          await message.send({
+            body: botMessage,
+            attachment: fs.createReadStream(gifPath)
+          });
+        } catch (err) {
+          console.error("[WELCOME] GIF error:", err);
+          await message.send(botMessage);
+        }
+
         continue;
       }
 
+      // =====================================
       // NEW MEMBER INFORMATION
+      // =====================================
+
       const userName = user.fullName || "New Member";
 
       let inviterName = "Group Admin";
@@ -107,7 +125,7 @@ module.exports = {
           inviterName = await usersData.getName(inviterID);
         }
       } catch (err) {
-        console.error("Inviter name error:", err);
+        console.error("[WELCOME] Inviter error:", err);
       }
 
       const memberCount = event.participantIDs
@@ -141,7 +159,7 @@ module.exports = {
           api
         });
       } catch (err) {
-        console.error("Welcome image creation failed:", err);
+        console.error("[WELCOME] Image error:", err);
       }
 
       const form = {
@@ -170,7 +188,7 @@ module.exports = {
             .filter(result => result.status === "fulfilled")
             .map(result => result.value);
         } catch (err) {
-          console.error("Welcome attachment error:", err);
+          console.error("[WELCOME] Attachment error:", err);
         }
       }
 
@@ -186,16 +204,36 @@ module.exports = {
 };
 
 // =====================================
-// PROFILE IMAGE FUNCTIONS
+// BOT ADDED GIF DOWNLOAD
 // =====================================
 
-// Keep token outside source code.
-// Set FACEBOOK_ACCESS_TOKEN in environment variables if needed.
+async function downloadBotGif() {
+  await fs.ensureDir(CACHE_DIR);
+
+  if (await fs.pathExists(GIF_PATH)) {
+    const stat = await fs.stat(GIF_PATH);
+    if (stat.size > 1000) return GIF_PATH;
+  }
+
+  const response = await axios.get(GIF_URL, {
+    responseType: "arraybuffer",
+    timeout: 30000,
+    headers: {
+      "User-Agent": "Mozilla/5.0"
+    }
+  });
+
+  await fs.writeFile(GIF_PATH, response.data);
+  return GIF_PATH;
+}
+
+// =====================================
+// PROFILE IMAGE FUNCTIONS
+// =====================================
 
 async function downloadHighQualityProfile(userID) {
   try {
     const token = process.env.FACEBOOK_ACCESS_TOKEN;
-
     if (!token) return null;
 
     const url =
@@ -246,7 +284,7 @@ async function getProfileImage(userID, api) {
       if (buffer) return await loadImage(buffer);
     }
   } catch (err) {
-    console.error("Profile image error:", err.message);
+    console.error("[WELCOME] Profile error:", err.message);
   }
 
   return null;
@@ -258,13 +296,10 @@ async function getGroupImage(threadID, api) {
 
     if (info.imageSrc) {
       const buffer = await downloadImage(info.imageSrc);
-
-      if (buffer) {
-        return await loadImage(buffer);
-      }
+      if (buffer) return await loadImage(buffer);
     }
   } catch (err) {
-    console.error("Group image error:", err.message);
+    console.error("[WELCOME] Group image error:", err.message);
   }
 
   return null;
@@ -364,7 +399,6 @@ function readableText(str) {
 function ordinal(n) {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
-
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
@@ -393,27 +427,12 @@ function drawCircleAvatar(ctx, img, cx, cy, r) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
 
-  ctx.drawImage(
-    img,
-    cx - r,
-    cy - r,
-    r * 2,
-    r * 2
-  );
+  ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
 
   ctx.restore();
 }
 
-// Automatically wraps long group names.
-
-function drawWrappedText(
-  ctx,
-  text,
-  x,
-  centerY,
-  maxWidth,
-  options = {}
-) {
+function drawWrappedText(ctx, text, x, centerY, maxWidth, options = {}) {
   const {
     maxSize = 30,
     minSize = 16,
@@ -431,9 +450,7 @@ function drawWrappedText(
     let currentLine = "";
 
     for (const word of String(text || "Our Group").split(/\s+/)) {
-      const test = currentLine
-        ? currentLine + " " + word
-        : word;
+      const test = currentLine ? currentLine + " " + word : word;
 
       if (ctx.measureText(test).width <= maxWidth) {
         currentLine = test;
@@ -446,13 +463,11 @@ function drawWrappedText(
     if (currentLine) lines.push(currentLine);
 
     if (lines.length <= maxLines) break;
-
     size--;
   }
 
   if (lines.length > maxLines) {
     lines = lines.slice(0, maxLines);
-
     let last = lines[maxLines - 1];
 
     while (
@@ -466,7 +481,6 @@ function drawWrappedText(
   }
 
   ctx.save();
-
   ctx.font = `bold ${size}px "Segoe UI", Arial`;
   ctx.fillStyle = color;
   ctx.textAlign = "left";
@@ -475,15 +489,10 @@ function drawWrappedText(
   ctx.shadowBlur = 8;
 
   const lineHeight = size + 10;
-  const startY =
-    centerY - ((lines.length - 1) * lineHeight) / 2;
+  const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
 
   lines.forEach((line, index) => {
-    ctx.fillText(
-      line,
-      x,
-      startY + index * lineHeight
-    );
+    ctx.fillText(line, x, startY + index * lineHeight);
   });
 
   ctx.restore();
@@ -491,13 +500,9 @@ function drawWrappedText(
 
 function fitText(ctx, text, maxWidth, maxSize = 34, minSize = 14) {
   let size = maxSize;
-
   ctx.font = `bold ${size}px "Segoe UI", Arial`;
 
-  while (
-    ctx.measureText(text).width > maxWidth &&
-    size > minSize
-  ) {
+  while (ctx.measureText(text).width > maxWidth && size > minSize) {
     size--;
     ctx.font = `bold ${size}px "Segoe UI", Arial`;
   }
@@ -515,10 +520,7 @@ function fitText(ctx, text, maxWidth, maxSize = 34, minSize = 14) {
     result += "…";
   }
 
-  return {
-    text: result,
-    size
-  };
+  return { text: result, size };
 }
 
 // =====================================
@@ -541,16 +543,9 @@ async function createWelcomeCard({
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
 
-  // Load all profile pictures.
-  const [
-    newUserImg,
-    inviterImg,
-    groupImg
-  ] = await Promise.all([
+  const [newUserImg, inviterImg, groupImg] = await Promise.all([
     getProfileImage(newUserID, api),
-    inviterID
-      ? getProfileImage(inviterID, api)
-      : Promise.resolve(null),
+    inviterID ? getProfileImage(inviterID, api) : Promise.resolve(null),
     getGroupImage(threadID, api)
   ]);
 
@@ -558,12 +553,9 @@ async function createWelcomeCard({
   const safeInviter = readableText(inviterName);
   const safeGroup = readableText(threadName);
 
-  // =================================
   // PINK + RED BACKGROUND
-  // =================================
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
-
   bg.addColorStop(0, "#240612");
   bg.addColorStop(0.25, "#650D30");
   bg.addColorStop(0.55, "#A51B48");
@@ -573,13 +565,7 @@ async function createWelcomeCard({
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Pink glow.
-
-  const pinkGlow = ctx.createRadialGradient(
-    850, 180, 10,
-    850, 180, 480
-  );
-
+  const pinkGlow = ctx.createRadialGradient(850, 180, 10, 850, 180, 480);
   pinkGlow.addColorStop(0, "rgba(255,80,160,0.30)");
   pinkGlow.addColorStop(0.5, "rgba(255,40,110,0.12)");
   pinkGlow.addColorStop(1, "rgba(0,0,0,0)");
@@ -587,20 +573,14 @@ async function createWelcomeCard({
   ctx.fillStyle = pinkGlow;
   ctx.fillRect(0, 0, W, H);
 
-  // Red glow.
-
-  const redGlow = ctx.createRadialGradient(
-    250, 500, 10,
-    250, 500, 400
-  );
-
+  const redGlow = ctx.createRadialGradient(250, 500, 10, 250, 500, 400);
   redGlow.addColorStop(0, "rgba(255,30,70,0.22)");
   redGlow.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = redGlow;
   ctx.fillRect(0, 0, W, H);
 
-  // Small background particles.
+  // Background particles
 
   const rng = s => {
     const x = Math.sin(s) * 10000;
@@ -611,7 +591,6 @@ async function createWelcomeCard({
 
   for (let i = 0; i < 250; i++) {
     ctx.beginPath();
-
     ctx.arc(
       rng(i * 2.3) * W,
       rng(i * 4.7) * H,
@@ -619,11 +598,8 @@ async function createWelcomeCard({
       0,
       Math.PI * 2
     );
-
     ctx.fill();
   }
-
-  // Main left panel.
 
   const splitX = 460;
   const PAD = 42;
@@ -631,71 +607,44 @@ async function createWelcomeCard({
   ctx.fillStyle = "rgba(20,5,18,0.52)";
   ctx.fillRect(0, 0, splitX, H);
 
-  // Right panel glow.
-
-  const rightGlow = ctx.createRadialGradient(
-    850, 300, 10,
-    850, 300, 500
-  );
-
+  const rightGlow = ctx.createRadialGradient(850, 300, 10, 850, 300, 500);
   rightGlow.addColorStop(0, "rgba(255,90,160,0.13)");
   rightGlow.addColorStop(1, "rgba(0,0,0,0)");
 
   ctx.fillStyle = rightGlow;
   ctx.fillRect(splitX, 0, W - splitX, H);
 
-  // Border.
-
   ctx.save();
-
   ctx.shadowColor = "rgba(255,80,150,0.55)";
   ctx.shadowBlur = 24;
-
   ctx.strokeStyle = "rgba(255,160,200,0.45)";
   ctx.lineWidth = 2;
 
   roundRect(ctx, 7, 7, W - 14, H - 14, 20);
   ctx.stroke();
-
   ctx.restore();
 
-  // =================================
-  // LEFT SIDE - NEW MEMBER
-  // =================================
+  // LEFT SIDE
 
   const leftCX = splitX / 2;
   const avatarR = 115;
   const avatarY = 265;
 
   ctx.save();
-
   ctx.textAlign = "center";
   ctx.font = 'bold 19px "Segoe UI", Arial';
   ctx.fillStyle = "#FF9BC5";
-
   ctx.fillText("N E W   M E M B E R", leftCX, 65);
-
   ctx.restore();
 
-  // Avatar outer ring.
-
   ctx.save();
-
   ctx.shadowColor = "rgba(255,80,160,0.9)";
   ctx.shadowBlur = 30;
-
   ctx.strokeStyle = "#FF70AD";
   ctx.lineWidth = 4;
 
   ctx.beginPath();
-  ctx.arc(
-    leftCX,
-    avatarY,
-    avatarR + 9,
-    0,
-    Math.PI * 2
-  );
-
+  ctx.arc(leftCX, avatarY, avatarR + 9, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
@@ -703,175 +652,94 @@ async function createWelcomeCard({
   ctx.lineWidth = 2;
 
   ctx.beginPath();
-  ctx.arc(
-    leftCX,
-    avatarY,
-    avatarR + 19,
-    0,
-    Math.PI * 2
-  );
-
+  ctx.arc(leftCX, avatarY, avatarR + 19, 0, Math.PI * 2);
   ctx.stroke();
 
   if (newUserImg) {
-    drawCircleAvatar(
-      ctx,
-      newUserImg,
-      leftCX,
-      avatarY,
-      avatarR
-    );
+    drawCircleAvatar(ctx, newUserImg, leftCX, avatarY, avatarR);
   } else {
     ctx.fillStyle = "#42152D";
-
     ctx.beginPath();
     ctx.arc(leftCX, avatarY, avatarR, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = "bold 65px Arial";
+    ctx.font = "65px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-
     ctx.fillText("👤", leftCX, avatarY);
   }
 
-  // User name.
-
-  const userText = fitText(
-    ctx,
-    safeUser,
-    splitX - 45,
-    34,
-    15
-  );
+  const userText = fitText(ctx, safeUser, splitX - 45, 34, 15);
 
   ctx.save();
-
   ctx.textAlign = "center";
   ctx.font = `bold ${userText.size}px "Segoe UI", Arial`;
   ctx.fillStyle = "#FFFFFF";
   ctx.shadowColor = "rgba(255,80,150,0.4)";
   ctx.shadowBlur = 12;
-
-  ctx.fillText(
-    userText.text,
-    leftCX,
-    avatarY + avatarR + 45
-  );
-
+  ctx.fillText(userText.text, leftCX, avatarY + avatarR + 45);
   ctx.restore();
 
-  // Member count badge.
+  // MEMBER BADGE
 
   const badgeText = `✦ ${ordinal(memberCount)} Member ✦`;
-
   ctx.font = 'bold 18px "Segoe UI", Arial';
 
   const badgeW = ctx.measureText(badgeText).width + 38;
   const badgeH = 40;
-
   const badgeX = leftCX - badgeW / 2;
   const badgeY = 445;
 
-  const badgeGradient = ctx.createLinearGradient(
-    badgeX, 0,
-    badgeX + badgeW, 0
-  );
-
+  const badgeGradient = ctx.createLinearGradient(badgeX, 0, badgeX + badgeW, 0);
   badgeGradient.addColorStop(0, "#A81750");
   badgeGradient.addColorStop(0.5, "#F04E92");
   badgeGradient.addColorStop(1, "#A81750");
 
   ctx.fillStyle = badgeGradient;
-
-  roundRect(
-    ctx,
-    badgeX,
-    badgeY,
-    badgeW,
-    badgeH,
-    12
-  );
-
+  roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 12);
   ctx.fill();
 
   ctx.strokeStyle = "rgba(255,255,255,0.35)";
   ctx.lineWidth = 1.5;
-
-  roundRect(
-    ctx,
-    badgeX,
-    badgeY,
-    badgeW,
-    badgeH,
-    12
-  );
-
+  roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 12);
   ctx.stroke();
 
   ctx.fillStyle = "#FFFFFF";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.fillText(badgeText, leftCX, badgeY + badgeH / 2);
 
-  ctx.fillText(
-    badgeText,
-    leftCX,
-    badgeY + badgeH / 2
-  );
-
-  // =================================
-  // RIGHT SIDE - WELCOME INFORMATION
-  // =================================
+  // RIGHT SIDE
 
   const rX = splitX + PAD;
   const rRight = W - PAD;
   const rW = rRight - rX;
 
-  // Welcome heading.
-
   ctx.save();
-
   ctx.textAlign = "left";
   ctx.font = 'bold 40px "Segoe UI", Arial';
 
-  const headingGradient = ctx.createLinearGradient(
-    rX, 0,
-    rX + 500, 0
-  );
-
+  const headingGradient = ctx.createLinearGradient(rX, 0, rX + 500, 0);
   headingGradient.addColorStop(0, "#FFFFFF");
   headingGradient.addColorStop(1, "#FF9CC6");
 
   ctx.fillStyle = headingGradient;
   ctx.shadowColor = "rgba(255,100,170,0.4)";
   ctx.shadowBlur = 15;
-
-  ctx.fillText(
-    "Welcome To Our Group",
-    rX,
-    90
-  );
-
+  ctx.fillText("Welcome To Our Group", rX, 90);
   ctx.restore();
 
-  // Pink underline.
-
   ctx.save();
-
   ctx.strokeStyle = "#FF78AE";
   ctx.lineWidth = 4;
-
   ctx.beginPath();
   ctx.moveTo(rX, 106);
   ctx.lineTo(rX + 145, 106);
   ctx.stroke();
-
   ctx.restore();
 
-  // =================================
   // GROUP SECTION
-  // =================================
 
   const groupSecY = 155;
   const gAvSize = 90;
@@ -879,134 +747,63 @@ async function createWelcomeCard({
   ctx.font = 'bold 13px "Segoe UI", Arial';
   ctx.textAlign = "left";
   ctx.fillStyle = "#FF9CC6";
-
-  ctx.fillText(
-    "G R O U P",
-    rX,
-    groupSecY
-  );
+  ctx.fillText("G R O U P", rX, groupSecY);
 
   const gAx = rX;
   const gAy = groupSecY + 15;
 
   if (groupImg) {
     ctx.save();
-
-    roundRect(
-      ctx,
-      gAx,
-      gAy,
-      gAvSize,
-      gAvSize,
-      17
-    );
-
+    roundRect(ctx, gAx, gAy, gAvSize, gAvSize, 17);
     ctx.clip();
-
-    ctx.drawImage(
-      groupImg,
-      gAx,
-      gAy,
-      gAvSize,
-      gAvSize
-    );
-
+    ctx.drawImage(groupImg, gAx, gAy, gAvSize, gAvSize);
     ctx.restore();
 
     ctx.save();
-
     ctx.strokeStyle = "#FF80B5";
     ctx.lineWidth = 3;
-
-    roundRect(
-      ctx,
-      gAx,
-      gAy,
-      gAvSize,
-      gAvSize,
-      17
-    );
-
+    roundRect(ctx, gAx, gAy, gAvSize, gAvSize, 17);
     ctx.stroke();
     ctx.restore();
   } else {
     ctx.fillStyle = "#50132F";
-
-    roundRect(
-      ctx,
-      gAx,
-      gAy,
-      gAvSize,
-      gAvSize,
-      17
-    );
-
+    roundRect(ctx, gAx, gAy, gAvSize, gAvSize, 17);
     ctx.fill();
 
     ctx.font = "44px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#FFFFFF";
-
-    ctx.fillText(
-      "🏠",
-      gAx + gAvSize / 2,
-      gAy + gAvSize / 2
-    );
+    ctx.fillText("🏠", gAx + gAvSize / 2, gAy + gAvSize / 2);
   }
 
-  // GROUP NAME - AUTOMATIC WRAPPING.
+  const gTx = gAx + gAvSize + 23;
+  const gTw = rRight - gTx;
+  const gCenterY = gAy + gAvSize / 2;
 
-  {
-    const gTx = gAx + gAvSize + 23;
-    const gTw = rRight - gTx;
-    const gCenterY = gAy + gAvSize / 2;
+  drawWrappedText(ctx, safeGroup, gTx, gCenterY, gTw, {
+    maxSize: 31,
+    minSize: 16,
+    maxLines: 2,
+    color: "#FFFFFF"
+  });
 
-    drawWrappedText(
-      ctx,
-      safeGroup,
-      gTx,
-      gCenterY,
-      gTw,
-      {
-        maxSize: 31,
-        minSize: 16,
-        maxLines: 2,
-        color: "#FFFFFF"
-      }
-    );
-  }
-
-  // Divider.
+  // DIVIDER
 
   const dividerY = gAy + gAvSize + 24;
 
-  const dividerGradient = ctx.createLinearGradient(
-    rX, 0,
-    rRight, 0
-  );
-
-  dividerGradient.addColorStop(
-    0,
-    "rgba(255,140,190,0.5)"
-  );
-
-  dividerGradient.addColorStop(
-    1,
-    "rgba(255,140,190,0)"
-  );
+  const dividerGradient = ctx.createLinearGradient(rX, 0, rRight, 0);
+  dividerGradient.addColorStop(0, "rgba(255,140,190,0.5)");
+  dividerGradient.addColorStop(1, "rgba(255,140,190,0)");
 
   ctx.strokeStyle = dividerGradient;
   ctx.lineWidth = 1.5;
-
   ctx.beginPath();
   ctx.moveTo(rX, dividerY);
   ctx.lineTo(rRight, dividerY);
   ctx.stroke();
 
-  // =================================
-  // ADDED BY SECTION
-  // =================================
+  // ADDED BY
 
   const invSecY = dividerY + 28;
   const invAvR = 52;
@@ -1014,12 +811,7 @@ async function createWelcomeCard({
   ctx.font = 'bold 13px "Segoe UI", Arial';
   ctx.textAlign = "left";
   ctx.fillStyle = "#FFB3CF";
-
-  ctx.fillText(
-    "A D D E D   B Y",
-    rX,
-    invSecY
-  );
+  ctx.fillText("A D D E D   B Y", rX, invSecY);
 
   const invAy = invSecY + 15;
   const invCX = rX + invAvR;
@@ -1027,37 +819,19 @@ async function createWelcomeCard({
 
   if (inviterImg) {
     ctx.save();
-
     ctx.shadowColor = "rgba(255,100,160,0.6)";
     ctx.shadowBlur = 18;
-
     ctx.strokeStyle = "#FF8DBB";
     ctx.lineWidth = 3;
 
     ctx.beginPath();
-
-    ctx.arc(
-      invCX,
-      invCY,
-      invAvR + 4,
-      0,
-      Math.PI * 2
-    );
-
+    ctx.arc(invCX, invCY, invAvR + 4, 0, Math.PI * 2);
     ctx.stroke();
-
     ctx.restore();
 
-    drawCircleAvatar(
-      ctx,
-      inviterImg,
-      invCX,
-      invCY,
-      invAvR
-    );
+    drawCircleAvatar(ctx, inviterImg, invCX, invCY, invAvR);
   } else {
     ctx.fillStyle = "#50132F";
-
     ctx.beginPath();
     ctx.arc(invCX, invCY, invAvR, 0, Math.PI * 2);
     ctx.fill();
@@ -1066,138 +840,65 @@ async function createWelcomeCard({
     ctx.font = "34px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-
     ctx.fillText("👤", invCX, invCY);
   }
-
-  // Inviter name.
 
   const invTextX = invCX + invAvR + 20;
   const invTextW = rRight - invTextX;
 
-  drawWrappedText(
-    ctx,
-    safeInviter,
-    invTextX,
-    invCY,
-    invTextW,
-    {
-      maxSize: 30,
-      minSize: 16,
-      maxLines: 2,
-      color: "#FFFFFF"
-    }
-  );
+  drawWrappedText(ctx, safeInviter, invTextX, invCY, invTextW, {
+    maxSize: 30,
+    minSize: 16,
+    maxLines: 2,
+    color: "#FFFFFF"
+  });
 
-  // =================================
-  // FOOTER / BRANDING
-  // =================================
+  // FOOTER
 
   const footerY = 530;
   const footerH = 60;
 
-  const footerGradient = ctx.createLinearGradient(
-    rX,
-    footerY,
-    rRight,
-    footerY + footerH
-  );
-
-  footerGradient.addColorStop(
-    0,
-    "rgba(255,90,160,0.17)"
-  );
-
-  footerGradient.addColorStop(
-    1,
-    "rgba(255,20,90,0.08)"
-  );
+  const footerGradient = ctx.createLinearGradient(rX, footerY, rRight, footerY + footerH);
+  footerGradient.addColorStop(0, "rgba(255,90,160,0.17)");
+  footerGradient.addColorStop(1, "rgba(255,20,90,0.08)");
 
   ctx.fillStyle = footerGradient;
-
-  roundRect(
-    ctx,
-    rX,
-    footerY,
-    rW,
-    footerH,
-    15
-  );
-
+  roundRect(ctx, rX, footerY, rW, footerH, 15);
   ctx.fill();
 
   ctx.strokeStyle = "rgba(255,150,195,0.30)";
   ctx.lineWidth = 1;
-
-  roundRect(
-    ctx,
-    rX,
-    footerY,
-    rW,
-    footerH,
-    15
-  );
-
+  roundRect(ctx, rX, footerY, rW, footerH, 15);
   ctx.stroke();
 
   ctx.save();
-
   ctx.textAlign = "center";
   ctx.font = 'bold 24px "Segoe UI", Arial';
 
-  const brandGradient = ctx.createLinearGradient(
-    rX,
-    0,
-    rRight,
-    0
-  );
-
+  const brandGradient = ctx.createLinearGradient(rX, 0, rRight, 0);
   brandGradient.addColorStop(0, "#FFFFFF");
   brandGradient.addColorStop(0.5, "#FFB1D0");
   brandGradient.addColorStop(1, "#FF5C9F");
 
   ctx.fillStyle = brandGradient;
-
   ctx.shadowColor = "rgba(255,90,160,0.6)";
   ctx.shadowBlur = 15;
-
-  ctx.fillText(
-    "Powered By Sumon",
-    rX + rW / 2,
-    footerY + 37
-  );
-
+  ctx.fillText("Powered By Sumon", rX + rW / 2, footerY + 37);
   ctx.restore();
 
-  // Bottom text.
-
   ctx.save();
-
   ctx.textAlign = "right";
   ctx.font = '400 14px "Segoe UI", Arial';
   ctx.fillStyle = "rgba(255,255,255,0.55)";
-
-  ctx.fillText(
-    "Enjoy Your Stay ✨",
-    W - 28,
-    H - 20
-  );
-
+  ctx.fillText("Enjoy Your Stay ✨", W - 28, H - 20);
   ctx.restore();
-
-  // =================================
-  // SAVE IMAGE
-  // =================================
 
   const tempPath = path.join(
     __dirname,
     `temp_welcome_${Date.now()}.png`
   );
 
-  await fs.writeFile(
-    tempPath,
-    canvas.toBuffer("image/png")
-  );
+  await fs.writeFile(tempPath, canvas.toBuffer("image/png"));
 
   return tempPath;
-    }
+  }
