@@ -1,105 +1,196 @@
 const axios = require("axios");
+const fs = require("fs-extra");
+const path = require("path");
+const os = require("os");
+const { createCanvas, loadImage } = require("canvas");
 
-const baseApiUrl = async () => {
-        const base = await axios.get("https://raw.githubusercontent.com/mahmud-aura-dev/HINATA/main/baseApiUrl.json");
-        return base.data.mahmud;
-};
-
-const { getStreamFromURL } = global.utils;
+const PAIR_IMAGE = "https://files.catbox.moe/acelgl.jpg";
 
 module.exports = {
-        config: {
-                name: "pair2",
-                version: "5.7",
-                author: "MahMUD",
-                countDown: 10,
-                role: 0,
-                description: {
-                        bn: "বিপরীত লিঙ্গের মেম্বারদের মধ্যে প্রোফাইল পিকচারসহ জোড়া মেলান",
-                        en: "Match with opposite gender members including profile pictures",
-                        vi: "Ghép đôi với các thành viên khác giới bao gồm cả ảnh hồ sơ"
-                },
-                category: "love",
-                guide: {
-                        bn: '   {pn}: আপনার পারফেক্ট জোড়া খুঁজতে ব্যবহার করুন',
-                        en: '   {pn}: Use to find your perfect pair',
-                        vi: '   {pn}: Sử dụng để tìm cặp đôi hoàn hảo của bạn'
-                }
-        },
+  config: {
+    name: "pair2",
+    version: "2.0.0",
+    author: "Sumon",
+    countDown: 10,
+    role: 0,
+    shortDescription: "Random opposite gender pair",
+    category: "fun",
+    guide: {
+      en: "{pn}"
+    }
+  },
 
-        langs: {
-                bn: {
-                        noGender: "× বেবি, আপনার জেন্ডার প্রোফাইলে সেট করা নেই",
-                        noMatch: "× দুঃখিত, এই গ্রুপে আপনার জন্য কোনো %1 মেম্বার পাওয়া যায়নি",
-                        success: "💞 𝐒𝐮𝐜𝐜𝐞𝐬𝐬𝐟𝐮𝐥 𝐏𝐚𝐢𝐫𝐢𝐧𝐠\n• %1\n• %2\n\n𝐋𝐨𝐯𝐞 𝐏𝐞𝐫𝐜𝐞𝐧𝐭𝐚𝐠𝐞: %3%",
-                        error: "× সমস্যা হয়েছে: %1। প্রয়োজনে Contact MahMUD।"
-                },
-                en: {
-                        noGender: "× Baby, your gender is not defined in your profile",
-                        noMatch: "× Sorry, no %1 members found for you in this group",
-                        success: "💞 𝐒𝐮𝐜𝐜𝐞𝐬𝐬𝐟𝐮𝐥 𝐏𝐚𝐢𝐫𝐢𝐧𝐠\n• %1\n• %2\n\n𝐋𝐨𝐯𝐞 𝐏𝐞𝐫𝐜𝐞𝐧𝐭𝐚𝐠𝐞: %3%",
-                        error: "× API error: %1. Contact SuMoN for help."
-                },
-                vi: {
-                        noGender: "× Cưng ơi, giới tính của cưng không được xác định",
-                        noMatch: "× Rất tiếc, không tìm thấy thành viên %1 nào cho cưng",
-                        success: "💞 𝐆𝐡𝐞́𝐩 đ𝐨̂𝐢 𝐭𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠\n• %1\n• %2\n\n𝐓𝐲̉ 𝐥𝐞̣̂ 𝐭𝐢̀𝐧𝐡 𝐜𝐚̉𝐦: %3%",
-                        error: "× Lỗi: %1. Liên hệ MahMUD để hỗ trợ."
-                }
-        },
+  onStart: async function ({ api, event }) {
+    const threadID = event.threadID;
+    const senderID = String(event.senderID);
 
-        onStart: async function ({ api, event, threadsData, message, usersData, getLang }) {
-                const authorName = String.fromCharCode(77, 97, 104, 77, 85, 68);
-                if (this.config.author !== authorName) {
-                        return api.sendMessage("You are not authorized to change the author name.", event.threadID, event.messageID);
-                }
+    try {
+      const threadInfo = await api.getThreadInfo(threadID);
+      const members = threadInfo.userInfo.map(u => String(u.id));
 
-                try {
-                        const uidI = event.senderID;
-                        const threadData = await threadsData.get(event.threadID);
-                        const senderInfo = threadData.members.find(mem => mem.userID == uidI);
-                        const gender1 = senderInfo?.gender;
+      const getInfo = ids => new Promise((resolve, reject) => {
+        api.getUserInfo(ids, (err, data) => {
+          if (err) return reject(err);
+          resolve(data || {});
+        });
+      });
 
-                        if (!gender1 || (gender1 !== "MALE" && gender1 !== "FEMALE")) {
-                                return message.reply(getLang("noGender"));
-                        }
+      const users = await getInfo(members);
+      const sender = users[senderID];
 
-                        const oppositeGender = gender1 === "MALE" ? "FEMALE" : "MALE";
-                        const candidates = threadData.members.filter(
-                                member => member.gender === oppositeGender && member.inGroup && member.userID !== uidI
-                        );
+      if (!sender) {
+        return api.sendMessage("❌ তোমার profile পাওয়া যায়নি।", threadID);
+      }
 
-                        if (candidates.length === 0) {
-                                api.setMessageReaction("🥺", event.messageID, () => {}, true);
-                                return message.reply(getLang("noMatch", oppositeGender.toLowerCase()));
-                        }
+      const gender = Number(sender.gender);
 
-                        api.setMessageReaction("⏳", event.messageID, () => {}, true);
+      if (gender !== 1 && gender !== 2) {
+        return api.sendMessage(
+          "❌ তোমার Facebook profile gender শনাক্ত করা যায়নি।",
+          threadID
+        );
+      }
 
-                        const matched = candidates[Math.floor(Math.random() * candidates.length)];
-                        const uid2 = matched.userID;
-                        const name1 = await usersData.getName(uidI);
-                        const name2 = await usersData.getName(uid2);
-                        const lovePercent = Math.floor(Math.random() * 36) + 65;
+      // 1 = Male, 2 = Female
+      const oppositeGender = gender === 1 ? 2 : 1;
 
-                        const base = await baseApiUrl();
-                        const apiUrl1 = `${base}/api/pfp?mahmud=${uidI}`;
-                        const apiUrl2 = `${base}/api/pfp?mahmud=${uid2}`;
+      const candidates = members.filter(id =>
+        id !== senderID &&
+        Number(users[id]?.gender) === oppositeGender
+      );
 
-                        return message.reply({
-                                body: getLang("success", name1, name2, lovePercent),
-                                attachment: [
-                                        await getStreamFromURL(apiUrl1),
-                                        await getStreamFromURL(apiUrl2)
-                                ]
-                        }, () => {
-                                api.setMessageReaction("✅", event.messageID, () => {}, true);
-                        });
+      if (!candidates.length) {
+        return api.sendMessage(
+          "❌ Opposite gender member পাওয়া যায়নি!",
+          threadID
+        );
+      }
 
-                } catch (err) {
-                        console.error("Pair2 Error:", err);
-                        api.setMessageReaction("❌", event.messageID, () => {}, true);
-                        return message.reply(getLang("error", err.message));
-                }
+      // Select one random opposite-gender member.
+      const partnerID =
+        candidates[Math.floor(Math.random() * candidates.length)];
+
+      const partner = users[partnerID];
+
+      // Arrange boy and girl correctly.
+      const boy = gender === 1 ? sender : partner;
+      const girl = gender === 2 ? sender : partner;
+
+      const getAvatar = async user => {
+        const url = user.thumbSrc || user.profilePic;
+
+        if (!url) return null;
+
+        try {
+          const response = await axios.get(url, {
+            responseType: "arraybuffer",
+            timeout: 15000
+          });
+
+          return await loadImage(Buffer.from(response.data));
+        } catch {
+          return null;
         }
+      };
+
+      const [boyPic, girlPic] = await Promise.all([
+        getAvatar(boy),
+        getAvatar(girl)
+      ]);
+
+      const canvas = createCanvas(1024, 1024);
+      const ctx = canvas.getContext("2d");
+
+      const background = await loadImage(PAIR_IMAGE);
+      ctx.drawImage(background, 0, 0, 1024, 1024);
+
+      // Profile picture placement.
+      function drawPP(img, x, y, size) {
+        if (!img) return;
+
+        const scale = Math.max(
+          size / img.width,
+          size / img.height
+        );
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.drawImage(
+          img,
+          x - img.width * scale / 2,
+          y - img.height * scale / 2,
+          img.width * scale,
+          img.height * scale
+        );
+
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(x, y, size / 2 + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+      }
+
+      // Boy on left, girl on right.
+      drawPP(boyPic, 365, 235, 166);
+      drawPP(girlPic, 558, 350, 166);
+
+      const love = Math.floor(Math.random() * 41) + 60;
+
+      // Bottom text panel.
+      ctx.fillStyle = "rgba(30, 15, 45, 0.65)";
+      ctx.fillRect(0, 830, 1024, 194);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 42px Arial";
+      ctx.fillText("♡ PERFECT PAIR ♡", 512, 890);
+
+      ctx.font = "bold 29px Arial";
+      ctx.fillText(
+        `${boy.name || "Boy"} ♥ ${girl.name || "Girl"}`,
+        512,
+        940
+      );
+
+      ctx.fillStyle = "#ffd9eb";
+      ctx.font = "bold 26px Arial";
+      ctx.fillText(`${love}% LOVE MATCH`, 512, 990);
+
+      const output = path.join(
+        os.tmpdir(),
+        `pair2_${Date.now()}.png`
+      );
+
+      await fs.writeFile(output, canvas.toBuffer("image/png"));
+
+      return api.sendMessage(
+        {
+          body:
+            `💗 SHIZU PAIR MATCH 💗\n\n` +
+            `👦 ${boy.name}\n` +
+            `👧 ${girl.name}\n\n` +
+            `💘 Love Match: ${love}%`,
+          attachment: fs.createReadStream(output)
+        },
+        threadID,
+        async () => {
+          await fs.remove(output).catch(() => {});
+        },
+        event.messageID
+      );
+
+    } catch (error) {
+      console.error("PAIR2 ERROR:", error);
+
+      return api.sendMessage(
+        "❌ Pair system error! Check bot console.",
+        threadID
+      );
+    }
+  }
 };
